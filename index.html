@@ -1,0 +1,1368 @@
+<!DOCTYPE html>
+<html lang="vi" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bài 7: Chinh Phục Biểu Đồ Excel - Tin Học 8 (KNTT)</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Be Vietnam Pro & Inter tối ưu dấu tiếng Việt rõ nét -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+        html, body {
+            max-width: 100%;
+            overflow-x: hidden;
+        }
+        body {
+            font-family: 'Be Vietnam Pro', 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background-color: #0b1120;
+            background-image:
+                radial-gradient(circle at 14% 10%, rgba(239, 68, 68, 0.18), transparent 38%),
+                radial-gradient(circle at 86% 18%, rgba(250, 204, 21, 0.11), transparent 36%),
+                radial-gradient(circle at 50% 90%, rgba(244, 63, 94, 0.10), transparent 44%);
+            color: #f8fafc;
+        }
+
+        /* Hiệu ứng xuất hiện mượt cho Modal & chuyển màn hình */
+        @keyframes fadeScaleIn {
+            from {
+                opacity: 0;
+                transform: translateY(12px) scale(0.98);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+        .animate-panel-in {
+            animation: fadeScaleIn 0.25s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+
+        /* Thanh cuộn tinh gọn */
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 7px;
+            height: 7px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: rgba(15, 23, 42, 0.6);
+            border-radius: 9999px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: rgba(248, 113, 113, 0.45);
+            border-radius: 9999px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+            background: rgba(248, 113, 113, 0.75);
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-rose-500/30 selection:text-rose-100">
+
+    <!-- =====================================================================
+         THANH ĐIỀU HƯỚNG PHÍA TRÊN
+         ===================================================================== -->
+    <header class="sticky top-0 z-40 bg-[#0b1120]/85 backdrop-blur-md border-b border-rose-500/25">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+            <!-- Biểu trưng bài học -->
+            <div class="flex items-center gap-2.5 min-w-0">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-rose-500 to-red-700 text-white flex items-center justify-center shadow-lg shadow-rose-500/25 shrink-0">
+                    <span class="text-lg" aria-hidden="true">📈</span>
+                </div>
+                <div class="min-w-0 py-0.5">
+                    <div class="text-sm sm:text-base font-bold text-white leading-normal truncate">Chinh Phục Biểu Đồ Trong Excel</div>
+                    <div class="text-[11px] sm:text-xs text-rose-300 font-medium leading-normal truncate">Tin học 8 (KNTT) • Bài 7 • Cô Quỳnh</div>
+                </div>
+            </div>
+
+            <!-- Trạng thái kết nối Google Sheet & Nút cài đặt giáo viên -->
+            <div class="flex items-center gap-2 shrink-0">
+                <span id="headerSheetStatus" class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border"></span>
+                <button id="openTeacherSettingsBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500 hover:text-white text-rose-200 text-xs sm:text-sm font-semibold border border-rose-400/35 transition cursor-pointer min-h-[40px]" aria-label="Cài đặt Google Sheet cho Cô Quỳnh">
+                    <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="12" cy="12" r="3"/>
+                        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+                    </svg>
+                    <span>Cài đặt Google Sheet</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- =====================================================================
+         KHU VỰC NỘI DUNG CHÍNH
+         ===================================================================== -->
+    <main class="flex-1 flex items-center justify-center py-6 sm:py-10 px-4 sm:px-6">
+        <div class="w-full max-w-6xl">
+
+            <!-- =============================================================
+                 MÀN HÌNH 1: NHẬP THÔNG TIN TỰ HỌC Ở NHÀ (BÀI 7)
+                 ============================================================= -->
+            <section id="setupScreen" class="animate-panel-in max-w-2xl mx-auto rounded-3xl bg-slate-900/85 border-2 border-red-500/55 p-6 sm:p-9 shadow-2xl shadow-red-950/50 backdrop-blur-md text-center">
+                <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-red-950/90 border border-red-500/50 text-rose-200 text-xs sm:text-sm font-bold mb-4">
+                    <span>🏠</span>
+                    <span>BƯỚC 1: TỰ HỌC Ở NHÀ — BÀI 7 (SGK TIN HỌC 8 KNTT)</span>
+                </div>
+
+                <h1 class="text-2xl sm:text-3xl font-extrabold tracking-normal leading-[1.4] py-1.5">
+                    <span class="mr-1.5 inline-block align-middle" aria-hidden="true">📈</span><span class="inline-block align-middle text-transparent bg-clip-text bg-gradient-to-r from-rose-300 via-red-300 to-yellow-300 py-1">Chinh Phục Biểu Đồ Trong Excel</span>
+                </h1>
+
+                <p class="mt-3 text-sm sm:text-base text-slate-300 leading-relaxed">
+                    <strong class="text-white">Bài 7: Trình bày dữ liệu bằng biểu đồ (SGK Trang 32–36)</strong><br>
+                    <span class="text-slate-400 text-xs sm:text-sm">Em hãy nhập Họ tên, Lớp và khám phá 3 dạng biểu đồ trực quan trước giờ lên lớp!</span>
+                </p>
+
+                <form id="studentSetupForm" class="mt-6 text-left space-y-4" novalidate>
+                    <div>
+                        <label for="studentName" class="block text-xs sm:text-sm font-semibold text-slate-200 mb-1.5">
+                            Họ và tên học sinh <span class="text-rose-400">*</span>
+                        </label>
+                        <input type="text" id="studentName" placeholder="Nhập đầy đủ Họ và Tên của em (VD: Phạm Gia Huy)..." class="w-full px-4 py-3 rounded-xl bg-slate-950/90 border border-slate-700 text-sm sm:text-base text-white placeholder-slate-500 focus:border-red-500 focus:ring-2 focus:ring-red-500/25 focus:outline-none transition" required>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label for="className" class="block text-xs sm:text-sm font-semibold text-slate-200 mb-1.5">
+                                Lớp học <span class="text-rose-400">*</span>
+                            </label>
+                            <input type="text" id="className" placeholder="VD: 8A1, 8/2, 8A3..." class="w-full px-4 py-3 rounded-xl bg-slate-950/90 border border-slate-700 text-sm sm:text-base text-white placeholder-slate-500 focus:border-red-500 focus:ring-2 focus:ring-red-500/25 focus:outline-none transition" required>
+                        </div>
+                        <div>
+                            <label for="studentCode" class="block text-xs sm:text-sm font-semibold text-slate-200 mb-1.5">
+                                STT / Mã học sinh (tùy chọn)
+                            </label>
+                            <input type="text" id="studentCode" placeholder="VD: 22" class="w-full px-4 py-3 rounded-xl bg-slate-950/90 border border-slate-700 text-sm sm:text-base text-white placeholder-slate-500 focus:border-red-500 focus:ring-2 focus:ring-red-500/25 focus:outline-none transition">
+                        </div>
+                    </div>
+
+                    <!-- Thông báo lỗi nhập liệu thay thế alert() -->
+                    <div id="setupErrorAlert" class="hidden p-3.5 rounded-xl bg-rose-500/15 border border-rose-400/45 text-rose-200 text-xs sm:text-sm font-medium"></div>
+
+                    <button type="submit" class="w-full py-3.5 px-6 rounded-xl bg-gradient-to-r from-red-500 via-rose-600 to-red-700 hover:from-red-400 hover:to-rose-600 text-white font-extrabold text-sm sm:text-base shadow-lg shadow-red-600/30 hover:-translate-y-0.5 transition cursor-pointer min-h-[48px]">
+                        BẮT ĐẦU KHÁM PHÁ BIỂU ĐỒ EXCEL 🚀
+                    </button>
+                </form>
+
+                <!-- Tóm tắt nhanh kiến thức Bài 7 (3 dạng biểu đồ trực quan) -->
+                <div class="mt-6 pt-5 border-t border-white/10 grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-left text-xs">
+                    <div class="p-3 rounded-xl bg-slate-950/65 border border-rose-400/25">
+                        <div class="font-bold text-rose-300 mb-0.5">📊 Biểu đồ cột (<code class="text-yellow-300">Column</code>)</div>
+                        <div class="text-slate-400">Rất thích hợp để so sánh dữ liệu giữa nhiều cột của bảng tính.</div>
+                    </div>
+                    <div class="p-3 rounded-xl bg-slate-950/65 border border-rose-400/25">
+                        <div class="font-bold text-yellow-300 mb-0.5">🥧 Biểu đồ quạt tròn (<code class="text-rose-300">Pie</code>)</div>
+                        <div class="text-slate-400">Mô tả trực quan tỉ lệ phần trăm (%) của từng phần so với tổng thể.</div>
+                    </div>
+                    <div class="p-3 rounded-xl bg-slate-950/65 border border-rose-400/25">
+                        <div class="font-bold text-emerald-300 mb-0.5">📈 Đoạn thẳng (<code class="text-yellow-300">Line</code>)</div>
+                        <div class="text-slate-400">Thể hiện xu hướng tăng hoặc giảm của dữ liệu theo thời gian.</div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- =============================================================
+                 MÀN HÌNH 2: BẢO TÀNG SỐ BÀI 7 — 3 DẠNG BIỂU ĐỒ TRỰC QUAN
+                 ============================================================= -->
+            <section id="mainGalleryScreen" class="hidden animate-panel-in rounded-3xl bg-slate-900/85 border-2 border-red-500/45 p-5 sm:p-8 shadow-2xl backdrop-blur-md">
+                <!-- Thanh thông tin học sinh & tiến độ -->
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 mb-5 border-b border-white/10">
+                    <div>
+                        <span class="text-xs font-bold tracking-wide text-rose-300">BẢO TÀNG SỐ BÀI 7: CÁC DẠNG BIỂU ĐỒ TRỰC QUAN</span>
+                        <h2 class="text-xl sm:text-2xl font-extrabold text-white leading-snug mt-1">3 Thử Thách Biểu Đồ Excel (SGK Trang 32–36)</h2>
+                        <p class="text-xs sm:text-sm text-slate-400 mt-1">Bấm nút <strong class="text-rose-300">▶ Phát</strong> để xem video hướng dẫn trực tiếp ngay trong từng ô, sau đó bấm <strong class="text-yellow-300">Giải câu hỏi SGK</strong>!</p>
+                    </div>
+                    <div class="flex flex-col items-start sm:items-end gap-1.5 shrink-0">
+                        <div class="px-3.5 py-1.5 rounded-xl bg-slate-950/80 border border-rose-400/30 text-xs text-slate-200">
+                            HS: <strong id="activeStudentBadge" class="text-yellow-300"></strong>
+                            <button id="editStudentInfoBtn" type="button" class="ml-2 text-rose-300 hover:text-white underline cursor-pointer">Sửa</button>
+                        </div>
+                        <div class="text-xs font-bold text-rose-300" id="galleryProgressLabel">Tiến độ: 0 / 3 thử thách</div>
+                    </div>
+                </div>
+
+                <!-- Thanh tiến độ trực quan -->
+                <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden mb-5">
+                    <div id="galleryProgressBar" class="h-full bg-gradient-to-r from-red-500 via-rose-400 to-yellow-400 transition-all duration-500" style="width: 0%;"></div>
+                </div>
+
+                <!-- Lưới 3 ô video & thử thách Biểu đồ -->
+                <div id="galleryGrid" class="grid grid-cols-1 lg:grid-cols-3 gap-5"></div>
+
+                <!-- Ghi chú nhỏ về trình phát nhúng -->
+                <p class="mt-4 text-[11px] sm:text-xs text-slate-400 text-center">
+                    💡 Mẹo: Video phát trực tiếp ngay trong từng ô. Nếu mạng trường học chặn khung nhúng hoặc đang xem ở chế độ nháp, em có thể bấm nút <strong>YouTube ↗</strong> ở góc ô để mở dự phòng.
+                </p>
+
+                <!-- Khu vực nút nộp bài cho Cô Quỳnh -->
+                <div class="mt-5 pt-5 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-4">
+                    <p id="galleryInstructionHint" class="text-xs sm:text-sm text-slate-300 text-center sm:text-left">
+                        👉 Em hãy xem video và giải mã cả <strong class="text-yellow-300">3 ô thử thách</strong> để mở khóa nút nộp bài nhé!
+                    </p>
+                    <button id="finishBtn" type="button" class="hidden w-full sm:w-auto px-6 py-3.5 rounded-xl bg-gradient-to-r from-red-500 to-rose-600 hover:from-red-400 hover:to-rose-500 text-white font-extrabold text-sm sm:text-base shadow-lg shadow-red-500/25 transition cursor-pointer min-h-[48px]">
+                        NỘP BÀI TỰ HỌC BÀI 7 CHO CÔ QUỲNH ✅
+                    </button>
+                </div>
+            </section>
+
+            <!-- =============================================================
+                 MÀN HÌNH 3: BÁO CÁO KẾT QUẢ & ĐỒNG BỘ GOOGLE SHEET
+                 ============================================================= -->
+            <section id="resultScreen" class="hidden animate-panel-in max-w-2xl mx-auto rounded-3xl bg-slate-900/90 border-2 border-emerald-400/50 p-6 sm:p-8 shadow-2xl text-center">
+                <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-500/15 border border-emerald-400/40 text-emerald-300 text-xs sm:text-sm font-bold mb-3">
+                    <span>✅</span>
+                    <span>HOÀN THÀNH BÀI TỰ HỌC BÀI 7</span>
+                </div>
+
+                <h2 class="text-2xl sm:text-3xl font-extrabold text-emerald-400">BÁO CÁO ĐÃ NỘP VỀ GOOGLE SHEET!</h2>
+                <p id="resultStudentLine" class="mt-2 text-sm sm:text-base text-slate-300"></p>
+
+                <!-- Thẻ điểm số -->
+                <div class="mt-5 grid grid-cols-3 gap-3 max-w-md mx-auto">
+                    <div class="p-3.5 rounded-2xl bg-slate-950/80 border border-white/10">
+                        <div class="text-xs text-slate-400">Số bài đúng</div>
+                        <div id="resultCorrectCount" class="text-xl font-extrabold text-emerald-400 mt-0.5">0/3</div>
+                    </div>
+                    <div class="p-3.5 rounded-2xl bg-slate-950/80 border border-yellow-400/35">
+                        <div class="text-xs text-yellow-300">Điểm thử thách</div>
+                        <div id="resultRawScore" class="text-xl font-extrabold text-yellow-400 mt-0.5">0/30</div>
+                    </div>
+                    <div class="p-3.5 rounded-2xl bg-slate-950/80 border border-rose-400/35">
+                        <div class="text-xs text-rose-300">Quy đổi thang 10</div>
+                        <div id="resultGrade10" class="text-xl font-extrabold text-rose-300 mt-0.5">0.0</div>
+                    </div>
+                </div>
+
+                <!-- Chi tiết từng bức tranh -->
+                <div id="resultDetailsList" class="mt-5 text-left space-y-2"></div>
+
+                <!-- Trạng thái gửi tự động về Google Sheet của Cô Quỳnh -->
+                <div id="statusSync" class="mt-5 p-4 rounded-2xl bg-slate-950/85 border border-dashed border-red-400/50 text-xs sm:text-sm text-rose-200 leading-relaxed">
+                    ⏳ Đang tự động gửi kết quả về Google Trang tính của Cô Quỳnh...
+                </div>
+
+                <!-- Các nút thao tác bổ sung (Gửi lại / Tải CSV dự phòng / Sao chép phiếu điểm / Mở Sheet) -->
+                <div class="mt-5 flex flex-wrap items-center justify-center gap-2.5">
+                    <button id="retrySendSheetBtn" type="button" class="hidden px-4 py-2.5 rounded-xl bg-rose-500 hover:bg-rose-400 text-white font-bold text-xs sm:text-sm transition cursor-pointer min-h-[42px]">
+                        📤 Gửi lại về Google Sheet
+                    </button>
+                    <button id="downloadCsvBtn" type="button" class="px-4 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-xs sm:text-sm transition cursor-pointer min-h-[42px]">
+                        📥 Tải file CSV dự phòng
+                    </button>
+                    <button id="copyReportBtn" type="button" class="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white font-semibold text-xs sm:text-sm transition cursor-pointer min-h-[42px]">
+                        📋 Sao chép phiếu báo cáo
+                    </button>
+                    <a id="openTeacherSheetLink" href="#" target="_blank" rel="noopener noreferrer" class="hidden px-4 py-2.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-emerald-200 font-semibold text-xs sm:text-sm transition min-h-[42px] items-center">
+                        📗 Mở bảng điểm Google Sheet
+                    </a>
+                </div>
+
+                <div class="mt-6 pt-4 border-t border-white/10">
+                    <button id="restartBtn" type="button" class="w-full py-3 px-6 rounded-xl bg-gradient-to-r from-red-500 to-rose-600 hover:from-red-400 hover:to-rose-500 text-white font-extrabold text-sm sm:text-base transition cursor-pointer min-h-[46px]">
+                        🔄 LÀM LẠI BÀI TỰ HỌC
+                    </button>
+                </div>
+            </section>
+
+        </div>
+    </main>
+
+    <!-- =====================================================================
+         CHÂN TRANG
+         ===================================================================== -->
+    <footer class="border-t border-white/10 bg-slate-950/75 py-4 px-4 sm:px-6 text-center text-xs text-slate-400">
+        📈 <strong class="text-slate-200">Chinh Phục Biểu Đồ Trong Excel</strong> — Học liệu tự học môn Tin học 8 (Kết nối tri thức với cuộc sống) • Bài 7 • Cô Quỳnh.
+    </footer>
+
+    <!-- =====================================================================
+         MODAL POPUP CHỨA VIDEO TƯ LIỆU & CÂU HỎI SGK BÀI 7
+         ===================================================================== -->
+    <div id="videoModal" class="fixed inset-0 z-50 hidden items-center justify-center p-3 sm:p-5 bg-black/85 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+        <div class="animate-panel-in relative w-full max-w-2xl max-h-[92vh] bg-slate-900 border-2 border-rose-400/75 rounded-3xl shadow-2xl overflow-hidden flex flex-col">
+            <!-- Header Modal -->
+            <div class="flex items-start justify-between gap-3 px-5 py-4 bg-slate-950/80 border-b border-white/10">
+                <div class="min-w-0">
+                    <span id="modalBadge" class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-500/20 text-rose-200 border border-rose-400/35 mb-1"></span>
+                    <h3 id="modalTitle" class="text-base sm:text-lg font-extrabold text-yellow-300 leading-snug"></h3>
+                    <p id="modalDesc" class="text-xs sm:text-sm text-slate-300 mt-0.5"></p>
+                </div>
+                <button id="closeVideoModalBtn" type="button" class="w-9 h-9 rounded-xl bg-white/10 hover:bg-rose-500 text-white flex items-center justify-center transition cursor-pointer shrink-0" aria-label="Đóng cửa sổ">
+                    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M18 6 6 18"/>
+                        <path d="m6 6 12 12"/>
+                    </svg>
+                </button>
+            </div>
+
+            <!-- Thân Modal cuộn được -->
+            <div class="overflow-y-auto custom-scrollbar p-5 space-y-4 flex-1">
+                <!-- Thanh chọn video & mở trực tiếp trên YouTube -->
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div id="videoSwitchBar" class="flex flex-wrap items-center gap-1.5"></div>
+                    <a id="openYoutubeExternalBtn" href="#" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-400/40 text-rose-200 text-xs font-semibold transition">
+                        <span>Mở trên YouTube</span>
+                        <span aria-hidden="true">↗</span>
+                    </a>
+                </div>
+
+                <!-- Khung Video 16:9 -->
+                <div id="videoContainer" class="w-full aspect-video bg-slate-950 rounded-2xl overflow-hidden border border-slate-700/80 shadow-inner"></div>
+                <p id="videoCaptionText" class="text-xs text-slate-400"></p>
+
+                <!-- Khung Câu hỏi SGK Tin học 8 -->
+                <div class="p-4 sm:p-5 rounded-2xl bg-slate-950/90 border-l-4 border-rose-400 space-y-3">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-xs font-bold uppercase tracking-wider text-rose-300">❓ Câu hỏi giải mã SGK Tin học 8 (Bài 7)</span>
+                        <span id="questionAttemptTag" class="text-[11px] font-semibold text-slate-400"></span>
+                    </div>
+                    <p id="questionText" class="text-sm sm:text-base font-bold text-white leading-relaxed"></p>
+                    <div id="optionsContainer" class="space-y-2.5 pt-1"></div>
+                    <div id="knowledgeCard" class="hidden mt-3 p-3.5 rounded-xl text-xs sm:text-sm leading-relaxed"></div>
+                </div>
+            </div>
+
+            <!-- Footer Modal -->
+            <div class="flex items-center justify-between gap-3 px-5 py-3.5 bg-slate-950/85 border-t border-white/10">
+                <span class="text-xs text-slate-400">Sau khi trả lời xong, đóng cửa sổ để chuyển sang bức tranh tiếp theo.</span>
+                <button id="doneViewingExhibitBtn" type="button" class="px-4 py-2 rounded-xl bg-rose-500 hover:bg-rose-400 text-white text-xs sm:text-sm font-bold transition cursor-pointer shrink-0">
+                    Quay lại phòng tranh
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- =====================================================================
+         MODAL CÀI ĐẶT GOOGLE SHEET DÀNH CHO CÔ QUỲNH
+         ===================================================================== -->
+    <div id="teacherSettingsModal" class="fixed inset-0 z-50 hidden items-center justify-center p-3 sm:p-5 bg-black/85 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle">
+        <div class="animate-panel-in relative w-full max-w-2xl max-h-[90vh] bg-slate-900 border-2 border-rose-400/65 rounded-3xl shadow-2xl overflow-hidden flex flex-col">
+            <div class="flex items-start justify-between gap-3 px-5 py-4 bg-slate-950/80 border-b border-white/10">
+                <div>
+                    <h2 id="settingsModalTitle" class="text-base sm:text-lg font-extrabold text-white">⚙️ Cài đặt Google Sheet nhận bài Bài 7 (Cô Quỳnh)</h2>
+                    <p class="text-xs text-slate-400 mt-0.5">Kết nối Google Trang tính qua Apps Script và tải file HTML gắn sẵn link gửi cho học sinh.</p>
+                </div>
+                <button id="closeSettingsModalBtn" type="button" class="w-9 h-9 rounded-xl bg-white/10 hover:bg-rose-500 text-white flex items-center justify-center transition cursor-pointer shrink-0" aria-label="Đóng cài đặt">
+                    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M18 6 6 18"/>
+                        <path d="m6 6 12 12"/>
+                    </svg>
+                </button>
+            </div>
+
+            <div class="overflow-y-auto custom-scrollbar p-5 space-y-4 flex-1 text-xs sm:text-sm">
+                <!-- Hướng dẫn 3 bước -->
+                <div class="p-4 rounded-2xl bg-emerald-500/10 border border-emerald-400/35 space-y-2 text-slate-200 leading-relaxed">
+                    <div class="font-bold text-emerald-300">Hướng dẫn 3 bước nhận điểm Bài 7 tự động vào Google Sheet:</div>
+                    <ol class="list-decimal list-inside space-y-1 text-slate-300">
+                        <li>Mở <strong class="text-white">Google Trang tính (Google Sheet)</strong> lưu điểm lớp 8 → chọn <strong class="text-white">Tiện ích mở rộng → Apps Script</strong>.</li>
+                        <li>Xóa mã cũ, dán đoạn mã bên dưới vào và bấm <strong class="text-white">Lưu (Ctrl+S)</strong>.</li>
+                        <li>Bấm <strong class="text-white">Triển khai → Tùy chọn triển khai mới → Loại: Ứng dụng web</strong>, mục <em>Người có quyền truy cập</em> chọn <strong class="text-yellow-300">Bất kỳ ai (Anyone)</strong> → sao chép URL có đuôi <code>/exec</code> dán vào ô bên dưới.</li>
+                    </ol>
+                    <div class="flex flex-wrap gap-2 pt-1">
+                        <button id="copyScriptTemplateBtn" type="button" class="px-3.5 py-1.5 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-bold text-xs transition cursor-pointer">
+                            📋 Sao chép mã Google Apps Script
+                        </button>
+                        <button id="toggleScriptCodeBtn" type="button" class="px-3.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white font-semibold text-xs transition cursor-pointer">
+                            Xem / Ẩn mã mẫu
+                        </button>
+                    </div>
+                    <pre id="scriptTemplatePreview" class="hidden mt-2 p-3 rounded-xl bg-slate-950 border border-white/10 text-[11px] text-emerald-300 overflow-x-auto custom-scrollbar leading-relaxed"></pre>
+                </div>
+
+                <!-- Form nhập URL -->
+                <div class="p-4 rounded-2xl bg-slate-950/75 border border-white/10 space-y-3">
+                    <div>
+                        <label for="scriptUrlInput" class="block text-xs font-bold text-yellow-300 mb-1">
+                            1. URL Google Apps Script Web App (/exec) — bắt buộc để lưu về Google Sheet
+                        </label>
+                        <input type="url" id="scriptUrlInput" placeholder="https://script.google.com/macros/s/AKfycb.../exec" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white placeholder-slate-500 focus:border-rose-400 focus:outline-none">
+                    </div>
+
+                    <div>
+                        <label for="sheetViewUrlInput" class="block text-xs font-semibold text-slate-300 mb-1">
+                            2. Link file Google Sheet của Cô Quỳnh (tùy chọn — để mở nhanh bảng điểm)
+                        </label>
+                        <input type="url" id="sheetViewUrlInput" placeholder="https://docs.google.com/spreadsheets/d/..." class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white placeholder-slate-500 focus:border-rose-400 focus:outline-none">
+                    </div>
+
+                    <div class="flex flex-wrap gap-2 pt-2 border-t border-white/10">
+                        <button id="testSendSheetBtn" type="button" class="px-3.5 py-2 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-emerald-200 text-xs font-bold transition cursor-pointer">
+                            🧪 Gửi thử 1 dòng vào Google Sheet
+                        </button>
+                        <button id="exportPreconfiguredHtmlBtn" type="button" class="px-3.5 py-2 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/40 text-sky-200 text-xs font-bold transition cursor-pointer">
+                            📥 Tải file HTML gắn sẵn Google Sheet (gửi cho HS)
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex items-center justify-between gap-3 px-5 py-3.5 bg-slate-950/85 border-t border-white/10">
+                <button id="clearSheetConfigBtn" type="button" class="px-3.5 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-400/35 text-rose-200 text-xs font-semibold transition cursor-pointer">
+                    Xóa URL đã lưu
+                </button>
+                <div class="flex items-center gap-2">
+                    <button id="cancelSettingsModalBtn" type="button" class="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs sm:text-sm font-semibold transition cursor-pointer">
+                        Đóng
+                    </button>
+                    <button id="saveSheetConfigBtn" type="button" class="px-5 py-2 rounded-xl bg-rose-500 hover:bg-rose-400 text-white text-xs sm:text-sm font-bold transition cursor-pointer">
+                        Lưu cấu hình
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Thông báo nổi (Toast) thay thế cho alert() -->
+    <div id="toastNotification" class="fixed bottom-5 right-5 z-[60] hidden items-center gap-2.5 max-w-sm px-4 py-3 rounded-2xl bg-slate-900/95 border border-rose-400/50 text-slate-100 text-xs sm:text-sm font-medium shadow-2xl backdrop-blur-md">
+        <span id="toastIcon" class="text-base shrink-0"></span>
+        <span id="toastText"></span>
+    </div>
+
+    <script>
+        /* =====================================================================
+           1. CẤU HÌNH GOOGLE APPS SCRIPT CỦA CÔ QUỲNH
+           Cô Quỳnh có thể dán trực tiếp link /exec vào dòng dưới hoặc dùng nút
+           "Cài đặt Google Sheet" ở góc trên bên phải để tải file đã gắn sẵn!
+           ===================================================================== */
+        // __START_SHEET_CONFIG__
+        const DEFAULT_SHEET_CONFIG = {
+            scriptUrl: "THAY_LINK_GOOGLE_APPS_SCRIPT_CUA_CO_QUYNH_VAO_DAY",
+            sheetViewUrl: ""
+        };
+        // __END_SHEET_CONFIG__
+
+        const APPS_SCRIPT_CODE = `function doGet(e) {
+  return ContentService
+    .createTextOutput("Ket noi thanh cong! Web App luu ket qua Bai 7 (Trinh bay du lieu bang bieu do - Tin hoc 8 KNTT) cua Co Quynh da san sang.")
+    .setMimeType(ContentService.MimeType.TEXT);
+}
+
+function doPost(e) {
+  try {
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var sheet = ss.getActiveSheet();
+    if (sheet.getLastRow() === 0) {
+      sheet.appendRow([
+        "Thời gian nộp",
+        "Họ và tên",
+        "Lớp",
+        "STT / Mã HS",
+        "Bài học",
+        "Điểm số (thang 30)",
+        "Điểm quy đổi (thang 10)",
+        "Số bài đúng",
+        "Các tranh làm sai",
+        "Chi tiết từng tranh"
+      ]);
+      var header = sheet.getRange(1, 1, 1, 10);
+      header.setFontWeight("bold");
+      header.setBackground("#fee2e2");
+      sheet.setFrozenRows(1);
+    }
+    var raw = (e && e.postData && e.postData.contents) ? e.postData.contents : "{}";
+    var data = JSON.parse(raw);
+    sheet.appendRow([
+      data.timestamp || new Date().toLocaleString("vi-VN"),
+      data.studentName || "",
+      data.className || "",
+      data.studentCode || "",
+      data.lessonName || "Bài 7: Tự học ở nhà (Trình bày dữ liệu biểu đồ)",
+      data.score || 0,
+      data.grade10 || "0.0",
+      data.correctCount || "0/3",
+      data.wrongDetails || "Không có",
+      data.detailSummary || ""
+    ]);
+    return ContentService
+      .createTextOutput(JSON.stringify({ status: "ok" }))
+      .setMimeType(ContentService.MimeType.JSON);
+  } catch (err) {
+    return ContentService
+      .createTextOutput(JSON.stringify({ status: "error", message: String(err) }))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+}`;
+
+        /* =====================================================================
+           2. DỮ LIỆU 3 BỨC TRANH & VIDEO BÀI GIẢNG TIN HỌC 8 BÀI 7 (KNTT)
+           ===================================================================== */
+        const galleryData = [
+            {
+                id: 1,
+                badge: "Thử thách 1 • Biểu đồ Cột (Trang 33)",
+                title: "Tranh 1: Biểu đồ Cột - Column Chart (SGK Trang 33)",
+                desc: "So sánh dữ liệu giữa các mục khảo sát CLB Tin học.",
+                videos: [
+                    {
+                        label: "Tóm tắt Bài 7 (Dễ hiểu)",
+                        youtubeId: "73_Eu3-P0nw",
+                        caption: "Tin học Lớp 8 Bài 7: Trình bày dữ liệu bằng biểu đồ - Trang 32, 35 - Kết nối tri thức."
+                    },
+                    {
+                        label: "Bài giảng Trang 32–35",
+                        youtubeId: "66ogpQPMkFU",
+                        caption: "Tin Học 8 Bài 7 | Trình Bày Dữ Liệu Bằng Biểu Đồ | Trang 32 – 35 | Kết Nối Tri Thức."
+                    }
+                ],
+                question: "Trong HĐ1 SGK Trang 33, để so sánh trực quan số lượng học sinh lựa chọn từng nội dung khảo sát CLB Tin học 8A, dạng biểu đồ nào là thích hợp nhất?",
+                options: [
+                    "A. Biểu đồ cột (Column Chart)",
+                    "B. Biểu đồ đoạn thẳng (Line Chart)",
+                    "C. Biểu đồ hình quạt tròn (Pie Chart)",
+                    "D. Bảng dữ liệu thô"
+                ],
+                ans: 0,
+                explain: "💡 <b>Kiến thức SGK Bài 7 (Trang 33):</b> Biểu đồ cột (Column Chart) rất thích hợp để so sánh dữ liệu có trong nhiều cột của bảng tính.",
+                completed: false,
+                isCorrect: false,
+                chosenOption: null,
+                selectedVideoIdx: 0
+            },
+            {
+                id: 2,
+                badge: "Thử thách 2 • Quạt tròn & Đoạn thẳng (Trang 33–34)",
+                title: "Tranh 2: Biểu đồ Quạt tròn & Đoạn thẳng (SGK Trang 33, 34)",
+                desc: "Trình bày tỉ lệ phần trăm và xu hướng thay đổi theo thời gian.",
+                videos: [
+                    {
+                        label: "Bài giảng Trang 32–35",
+                        youtubeId: "66ogpQPMkFU",
+                        caption: "Tin Học 8 Bài 7 | Trình Bày Dữ Liệu Bằng Biểu Đồ | Trang 32 – 35 | Kết Nối Tri Thức."
+                    },
+                    {
+                        label: "Bài giảng KNTT chi tiết",
+                        youtubeId: "NJdIAsyxGaw",
+                        caption: "Tin học 8 Bài 7: Trình bày dữ liệu bằng biểu đồ | Kết nối tri thức."
+                    }
+                ],
+                question: "Để trình bày tỉ lệ phần trăm (%) số học sinh chọn từng nội dung trên tổng số học sinh được khảo sát, dạng biểu đồ nào tối ưu nhất?",
+                options: [
+                    "A. Biểu đồ cột",
+                    "B. Biểu đồ hình quạt tròn (Pie Chart)",
+                    "C. Biểu đồ đoạn thẳng (Line Chart)",
+                    "D. Biểu đồ thanh ngang"
+                ],
+                ans: 1,
+                explain: "💡 <b>Kiến thức SGK Bài 7 (Trang 34):</b> Biểu đồ hình quạt tròn (Pie Chart) hữu ích nhất khi cần mô tả tỉ lệ phần trăm của các giá trị so với tổng thể.",
+                completed: false,
+                isCorrect: false,
+                chosenOption: null,
+                selectedVideoIdx: 0
+            },
+            {
+                id: 3,
+                badge: "Thử thách 3 • Quy trình tạo biểu đồ (Trang 35)",
+                title: "Tranh 3: Quy trình Tạo Biểu Đồ trong Excel (SGK Trang 35)",
+                desc: "Các bước chèn biểu đồ từ thẻ Insert.",
+                videos: [
+                    {
+                        label: "Thực hành tạo biểu đồ",
+                        youtubeId: "aI5Ax_n2JUw",
+                        caption: "[Tin học 8 KNTT] Bài 7: Thực hành trình bày dữ liệu bằng biểu đồ."
+                    },
+                    {
+                        label: "Bài giảng đầy đủ",
+                        youtubeId: "Pst8CZdFzwE",
+                        caption: "Tin Học 8 - Bài 7. Trình bày dữ liệu bằng biểu đồ."
+                    }
+                ],
+                question: "Quy trình chuẩn để tạo một biểu đồ mới trong bảng tính Excel gồm các bước theo thứ tự nào?",
+                options: [
+                    "A. Chọn bảng dữ liệu -> Thẻ Insert -> Chọn dạng biểu đồ trong nhóm Charts",
+                    "B. Thẻ Insert -> Xóa bảng dữ liệu -> Vẽ biểu đồ",
+                    "C. Thẻ Home -> Chọn phông chữ -> Vẽ biểu đồ",
+                    "D. Nháy đúp chuột vào cột A"
+                ],
+                ans: 0,
+                explain: "💡 <b>Kiến thức SGK Bài 7 (Trang 35):</b> Để tạo biểu đồ: B1. Chọn vùng dữ liệu -> B2. Mở thẻ Insert -> B3. Chọn biểu tượng dạng biểu đồ phù hợp trong nhóm Charts.",
+                completed: false,
+                isCorrect: false,
+                chosenOption: null,
+                selectedVideoIdx: 0
+            }
+        ];
+
+        /* =====================================================================
+           3. QUẢN LÝ TRẠNG THÁI, BẢO MẬT & LƯU TRỮ CỤC BỘ
+           ===================================================================== */
+        const STORAGE_SHEET_KEY = "coquynh_tin8_bai7_sheet_v1";
+        const STORAGE_STUDENT_KEY = "coquynh_tin8_bai7_student_v1";
+
+        let sheetConfig = { ...DEFAULT_SHEET_CONFIG };
+        let studentName = "";
+        let className = "";
+        let studentCode = "";
+        let currentItem = null;
+        let currentVideoIdx = 0;
+        let lastSyncPayload = null;
+        let toastTimeout = null;
+
+        function safeLoadJson(key, fallback) {
+            try {
+                const raw = window.localStorage.getItem(key);
+                return raw ? JSON.parse(raw) : fallback;
+            } catch (err) {
+                return fallback;
+            }
+        }
+
+        function safeSaveJson(key, value) {
+            try {
+                window.localStorage.setItem(key, JSON.stringify(value));
+            } catch (err) {
+                // Bỏ qua nếu trình duyệt chặn localStorage
+            }
+        }
+
+        function sanitizeHttpUrl(raw) {
+            if (!raw || typeof raw !== "string") return "";
+            const trimmed = raw.trim();
+            if (!trimmed || trimmed.includes("THAY_LINK")) return "";
+            try {
+                const u = new URL(trimmed);
+                if (u.protocol === "https:" || u.protocol === "http:") {
+                    return u.href;
+                }
+            } catch (err) {
+                return "";
+            }
+            return "";
+        }
+
+        function escapeHtml(text) {
+            return String(text === null || text === undefined ? "" : text)
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#39;");
+        }
+
+        function showToast(message, icon = "ℹ️") {
+            const box = document.getElementById("toastNotification");
+            document.getElementById("toastIcon").textContent = icon;
+            document.getElementById("toastText").textContent = message;
+            box.classList.remove("hidden");
+            box.classList.add("flex");
+            if (toastTimeout) clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                box.classList.add("hidden");
+                box.classList.remove("flex");
+            }, 3400);
+        }
+
+        function copyTextSafe(text, successMsg = "Đã sao chép vào bộ nhớ tạm!") {
+            try {
+                const textarea = document.createElement("textarea");
+                textarea.value = text;
+                textarea.setAttribute("readonly", "");
+                textarea.style.position = "fixed";
+                textarea.style.left = "-9999px";
+                document.body.appendChild(textarea);
+                textarea.select();
+                const ok = document.execCommand("copy");
+                document.body.removeChild(textarea);
+                if (ok) {
+                    showToast(successMsg, "📋");
+                    return true;
+                }
+            } catch (err) {
+                // Rơi xuống thông báo lỗi
+            }
+            showToast("Không thể tự động sao chép, vui lòng bôi đen và nhấn Ctrl+C.", "⚠️");
+            return false;
+        }
+
+        function updateHeaderSheetStatus() {
+            const badge = document.getElementById("headerSheetStatus");
+            const validScript = sanitizeHttpUrl(sheetConfig.scriptUrl);
+            if (validScript) {
+                badge.textContent = "🟢 Đã kết nối Google Sheet";
+                badge.className = "hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-emerald-500/15 border border-emerald-400/40 text-emerald-200";
+            } else {
+                badge.textContent = "🟡 Chưa gắn link Sheet";
+                badge.className = "hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-amber-500/15 border border-amber-400/40 text-amber-200";
+            }
+        }
+
+        function initConfigs() {
+            const savedSheet = safeLoadJson(STORAGE_SHEET_KEY, null);
+            if (savedSheet && typeof savedSheet === "object") {
+                sheetConfig.scriptUrl = sanitizeHttpUrl(savedSheet.scriptUrl) || DEFAULT_SHEET_CONFIG.scriptUrl;
+                sheetConfig.sheetViewUrl = sanitizeHttpUrl(savedSheet.sheetViewUrl) || DEFAULT_SHEET_CONFIG.sheetViewUrl;
+            }
+            try {
+                const params = new URLSearchParams(window.location.search);
+                const pScript = sanitizeHttpUrl(params.get("sheet") || "");
+                if (pScript) sheetConfig.scriptUrl = pScript;
+            } catch (err) {
+                // Bỏ qua
+            }
+
+            const savedStudent = safeLoadJson(STORAGE_STUDENT_KEY, null);
+            if (savedStudent && typeof savedStudent === "object") {
+                document.getElementById("studentName").value = savedStudent.studentName || "";
+                document.getElementById("className").value = savedStudent.className || "";
+                document.getElementById("studentCode").value = savedStudent.studentCode || "";
+            }
+            updateHeaderSheetStatus();
+        }
+
+        /* =====================================================================
+           4. LUỒNG HỌC TẬP 3 BƯỚC: NHẬP TÊN -> BIỂU ĐỒ EXCEL -> NỘP GOOGLE SHEET
+           ===================================================================== */
+        function handleStartLearning(e) {
+            if (e) e.preventDefault();
+            const nameVal = document.getElementById("studentName").value.trim();
+            const classVal = document.getElementById("className").value.trim();
+            const codeVal = document.getElementById("studentCode").value.trim();
+            const errBox = document.getElementById("setupErrorAlert");
+
+            if (!nameVal || !classVal) {
+                errBox.textContent = "⚠️ Cô Quỳnh nhắc: Em nhớ điền đầy đủ Họ và Tên cùng Tên Lớp trước khi vào khám phá nhé!";
+                errBox.classList.remove("hidden");
+                return;
+            }
+
+            errBox.classList.add("hidden");
+            studentName = nameVal;
+            className = classVal;
+            studentCode = codeVal;
+
+            safeSaveJson(STORAGE_STUDENT_KEY, { studentName, className, studentCode });
+
+            document.getElementById("activeStudentBadge").textContent = `${studentName} — Lớp ${className}`;
+            document.getElementById("setupScreen").classList.add("hidden");
+            document.getElementById("mainGalleryScreen").classList.remove("hidden");
+            renderGallery();
+        }
+
+        function renderGallery() {
+            const grid = document.getElementById("galleryGrid");
+            let completedCount = 0;
+
+            grid.innerHTML = galleryData.map(item => {
+                if (item.completed) completedCount++;
+
+                const vIdx = item.selectedVideoIdx || 0;
+                const activeVid = (item.videos && item.videos[vIdx]) || item.videos[0];
+                const embedUrl = `https://www.youtube-nocookie.com/embed/${activeVid.youtubeId}?rel=0&modestbranding=1`;
+                const watchUrl = `https://www.youtube.com/watch?v=${activeVid.youtubeId}`;
+
+                let statusBadge = `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-rose-500/20 text-rose-200 border border-rose-400/35 text-[11px] font-bold">⏳ Chưa làm câu hỏi</span>`;
+                let cardBorder = "border-slate-700 hover:border-rose-400/75";
+                let quizBtnClass = "flex-1 py-2.5 px-3 rounded-xl bg-gradient-to-r from-red-500 to-rose-600 hover:from-red-400 hover:to-rose-500 text-white font-extrabold text-xs sm:text-sm shadow-md shadow-red-600/20 transition cursor-pointer";
+                let quizBtnLabel = "❓ Giải câu hỏi SGK";
+
+                if (item.completed && item.isCorrect) {
+                    statusBadge = `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/40 text-[11px] font-bold">✅ Hoàn thành (+10đ)</span>`;
+                    cardBorder = "border-emerald-400/60";
+                    quizBtnClass = "flex-1 py-2.5 px-3 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/45 text-emerald-200 font-bold text-xs sm:text-sm transition cursor-pointer";
+                    quizBtnLabel = "✅ Xem lại đáp án (+10đ)";
+                } else if (item.completed && !item.isCorrect) {
+                    statusBadge = `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/40 text-[11px] font-bold">❌ Đã trả lời (0đ)</span>`;
+                    cardBorder = "border-rose-400/60";
+                    quizBtnClass = "flex-1 py-2.5 px-3 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 border border-rose-400/45 text-rose-200 font-bold text-xs sm:text-sm transition cursor-pointer";
+                    quizBtnLabel = "📖 Xem giải thích SGK";
+                }
+
+                const videoPills = (item.videos || []).map((v, idx) => `
+                    <button type="button"
+                            data-card-vid-item="${item.id}"
+                            data-card-vid-idx="${idx}"
+                            class="px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition cursor-pointer ${
+                                idx === vIdx
+                                    ? "bg-rose-500 text-white border-rose-400"
+                                    : "bg-slate-900 text-slate-300 border-slate-700 hover:border-rose-400/50 hover:text-white"
+                            }">${escapeHtml(v.label)}</button>
+                `).join("");
+
+                return `
+                    <article class="rounded-2xl bg-slate-950/90 border-2 ${cardBorder} overflow-hidden shadow-xl transition-all duration-300 flex flex-col">
+                        <!-- Thanh nhãn phía trên ô -->
+                        <div class="px-3.5 py-2.5 bg-slate-900/95 border-b border-white/10 flex items-center justify-between gap-2">
+                            <span class="text-[11px] font-bold text-rose-300 truncate">${escapeHtml(item.badge)}</span>
+                            ${statusBadge}
+                        </div>
+
+                        <!-- Khung phát video trực tiếp ngay trong ô (16:9) -->
+                        <div class="relative w-full aspect-video bg-black border-b border-white/10">
+                            <iframe id="cardVideoFrame_${item.id}"
+                                    class="w-full h-full border-0"
+                                    src="${embedUrl}"
+                                    title="${escapeHtml(item.title)}"
+                                    loading="lazy"
+                                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                                    allowfullscreen
+                                    referrerpolicy="strict-origin-when-cross-origin"></iframe>
+                        </div>
+
+                        <!-- Thanh chọn video trong ô & link dự phòng -->
+                        <div class="px-3.5 py-2 bg-slate-900/60 border-b border-white/5 flex flex-wrap items-center justify-between gap-1.5">
+                            <div class="flex flex-wrap items-center gap-1">${videoPills}</div>
+                            <a id="cardYoutubeExt_${item.id}"
+                               href="${watchUrl}"
+                               target="_blank"
+                               rel="noopener noreferrer"
+                               class="text-[11px] font-semibold text-yellow-300 hover:text-yellow-200 underline shrink-0">
+                                YouTube ↗
+                            </a>
+                        </div>
+
+                        <!-- Nội dung mô tả & nút giải câu hỏi -->
+                        <div class="p-4 flex flex-col flex-1 gap-2.5">
+                            <h3 class="text-sm sm:text-base font-extrabold text-yellow-300 leading-snug">${escapeHtml(item.title)}</h3>
+                            <p class="text-xs sm:text-sm text-slate-300 leading-relaxed flex-1">${escapeHtml(item.desc)}</p>
+                            <div class="pt-2.5 mt-1 border-t border-white/10 flex items-center gap-2">
+                                <button type="button" data-open-quiz-id="${item.id}" class="${quizBtnClass}">
+                                    ${quizBtnLabel}
+                                </button>
+                            </div>
+                        </div>
+                    </article>
+                `;
+            }).join("");
+
+            // Chuyển video ngay bên trong từng ô mà không làm tải lại các ô khác
+            grid.querySelectorAll("[data-card-vid-item]").forEach(btn => {
+                btn.addEventListener("click", () => {
+                    const itemId = Number(btn.dataset.cardVidItem);
+                    const vidIdx = Number(btn.dataset.cardVidIdx);
+                    const targetItem = galleryData.find(x => x.id === itemId);
+                    if (!targetItem) return;
+                    targetItem.selectedVideoIdx = vidIdx;
+                    const chosenVid = targetItem.videos[vidIdx] || targetItem.videos[0];
+                    const frame = document.getElementById(`cardVideoFrame_${itemId}`);
+                    const extLink = document.getElementById(`cardYoutubeExt_${itemId}`);
+                    if (frame) {
+                        frame.src = `https://www.youtube-nocookie.com/embed/${chosenVid.youtubeId}?rel=0&modestbranding=1`;
+                    }
+                    if (extLink) {
+                        extLink.href = `https://www.youtube.com/watch?v=${chosenVid.youtubeId}`;
+                    }
+                    grid.querySelectorAll(`[data-card-vid-item="${itemId}"]`).forEach(pill => {
+                        const isSelected = Number(pill.dataset.cardVidIdx) === vidIdx;
+                        pill.className = `px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition cursor-pointer ${
+                            isSelected
+                                ? "bg-rose-500 text-white border-rose-400"
+                                : "bg-slate-900 text-slate-300 border-slate-700 hover:border-rose-400/50 hover:text-white"
+                        }`;
+                    });
+                });
+            });
+
+            // Mở cửa sổ giải câu hỏi SGK (tạm dừng video trong các ô để tránh chồng âm thanh)
+            grid.querySelectorAll("[data-open-quiz-id]").forEach(btn => {
+                btn.addEventListener("click", () => {
+                    galleryData.forEach(item => {
+                        const frame = document.getElementById(`cardVideoFrame_${item.id}`);
+                        if (frame) frame.src = "";
+                    });
+                    openExhibitModal(Number(btn.dataset.openQuizId));
+                });
+            });
+
+            const total = galleryData.length;
+            const pct = Math.round((completedCount / total) * 100);
+            document.getElementById("galleryProgressLabel").textContent = `Tiến độ: ${completedCount} / ${total} thử thách`;
+            document.getElementById("galleryProgressBar").style.width = `${pct}%`;
+
+            const finishBtn = document.getElementById("finishBtn");
+            const hint = document.getElementById("galleryInstructionHint");
+            if (completedCount === total) {
+                finishBtn.classList.remove("hidden");
+                hint.innerHTML = `🎉 <strong class="text-emerald-300">Xuất sắc!</strong> Em đã hoàn thành cả 3 thử thách biểu đồ Excel. Hãy nhấn nút màu đỏ để nộp bài cho Cô Quỳnh!`;
+            } else {
+                finishBtn.classList.add("hidden");
+                hint.innerHTML = `👉 Em còn <strong class="text-yellow-300">${total - completedCount} thử thách</strong> chưa giải mã. Xem video ngay trong ô rồi bấm <strong>Giải câu hỏi SGK</strong> nhé!`;
+            }
+        }
+
+        /* =====================================================================
+           5. MODAL XEM VIDEO TƯ LIỆU & TRẢ LỜI CÂU HỎI SGK BÀI 7
+           ===================================================================== */
+        function renderModalVideo() {
+            if (!currentItem) return;
+            const videoList = currentItem.videos || [];
+            const activeVid = videoList[currentVideoIdx] || videoList[0];
+
+            const switchBar = document.getElementById("videoSwitchBar");
+            switchBar.innerHTML = videoList.map((v, idx) => `
+                <button type="button" data-vid-idx="${idx}" class="px-3 py-1.5 rounded-xl text-xs font-bold border transition cursor-pointer ${
+                    idx === currentVideoIdx
+                        ? "bg-rose-500 text-white border-rose-400"
+                        : "bg-white/5 text-slate-300 border-white/10 hover:bg-white/10 hover:text-white"
+                }">${escapeHtml(v.label)}</button>
+            `).join("");
+
+            switchBar.querySelectorAll("[data-vid-idx]").forEach(btn => {
+                btn.addEventListener("click", () => {
+                    currentVideoIdx = Number(btn.dataset.vidIdx);
+                    renderModalVideo();
+                });
+            });
+
+            const embedUrl = `https://www.youtube.com/embed/${activeVid.youtubeId}?rel=0`;
+            const watchUrl = `https://www.youtube.com/watch?v=${activeVid.youtubeId}`;
+
+            document.getElementById("videoContainer").innerHTML = `
+                <iframe class="w-full h-full border-0"
+                        src="${embedUrl}"
+                        title="${escapeHtml(currentItem.title)}"
+                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                        allowfullscreen
+                        referrerpolicy="strict-origin-when-cross-origin"></iframe>
+            `;
+            document.getElementById("openYoutubeExternalBtn").href = watchUrl;
+            document.getElementById("videoCaptionText").textContent = activeVid.caption;
+        }
+
+        function openExhibitModal(id) {
+            currentItem = galleryData.find(x => x.id === id);
+            if (!currentItem) return;
+            currentVideoIdx = currentItem.selectedVideoIdx || 0;
+
+            document.getElementById("modalBadge").textContent = currentItem.badge;
+            document.getElementById("modalTitle").textContent = currentItem.title;
+            document.getElementById("modalDesc").textContent = currentItem.desc;
+            renderModalVideo();
+
+            document.getElementById("questionText").textContent = currentItem.question;
+            const optsContainer = document.getElementById("optionsContainer");
+            const kc = document.getElementById("knowledgeCard");
+            const attemptTag = document.getElementById("questionAttemptTag");
+
+            optsContainer.innerHTML = currentItem.options.map((opt, idx) => `
+                <button type="button"
+                        data-option-idx="${idx}"
+                        class="w-full text-left px-4 py-3 rounded-xl bg-slate-800/90 hover:bg-red-700/85 border border-slate-600 hover:border-rose-300 text-slate-100 text-xs sm:text-sm font-medium leading-relaxed transition cursor-pointer">
+                    ${escapeHtml(opt)}
+                </button>
+            `).join("");
+
+            if (currentItem.completed) {
+                attemptTag.textContent = currentItem.isCorrect ? "✅ Đã ghi nhận: Đúng (+10đ)" : "❌ Đã ghi nhận: Chưa đúng (0đ)";
+                applyAnsweredStyles(currentItem.chosenOption);
+            } else {
+                attemptTag.textContent = "Chọn 1 đáp án đúng nhất";
+                kc.classList.add("hidden");
+                optsContainer.querySelectorAll("[data-option-idx]").forEach(btn => {
+                    btn.addEventListener("click", () => {
+                        handleSelectAnswer(Number(btn.dataset.optionIdx));
+                    });
+                });
+            }
+
+            const modal = document.getElementById("videoModal");
+            modal.classList.remove("hidden");
+            modal.classList.add("flex");
+            document.body.classList.add("overflow-hidden");
+        }
+
+        function applyAnsweredStyles(chosenIdx) {
+            const optsContainer = document.getElementById("optionsContainer");
+            const kc = document.getElementById("knowledgeCard");
+            const btns = optsContainer.querySelectorAll("[data-option-idx]");
+
+            btns.forEach(btn => {
+                const idx = Number(btn.dataset.optionIdx);
+                btn.disabled = true;
+                btn.classList.remove("hover:bg-red-700/85", "hover:border-rose-300", "cursor-pointer");
+                btn.classList.add("cursor-default");
+
+                if (idx === currentItem.ans) {
+                    btn.className = "w-full text-left px-4 py-3 rounded-xl bg-emerald-500/20 border-2 border-emerald-400 text-emerald-100 text-xs sm:text-sm font-bold leading-relaxed";
+                } else if (idx === chosenIdx && chosenIdx !== currentItem.ans) {
+                    btn.className = "w-full text-left px-4 py-3 rounded-xl bg-rose-500/20 border-2 border-rose-400 text-rose-100 text-xs sm:text-sm font-medium leading-relaxed";
+                } else {
+                    btn.classList.add("opacity-55");
+                }
+            });
+
+            if (chosenIdx === currentItem.ans) {
+                kc.innerHTML = `<div class="font-extrabold text-emerald-300 mb-1">✅ CHÍNH XÁC! (+10 điểm)</div><div class="text-emerald-100">${currentItem.explain}</div>`;
+                kc.className = "mt-3 p-3.5 rounded-xl bg-emerald-500/15 border border-emerald-400/45 text-xs sm:text-sm leading-relaxed";
+            } else {
+                kc.innerHTML = `<div class="font-extrabold text-rose-300 mb-1">❌ CHƯA ĐÚNG!</div><div class="text-rose-100">${currentItem.explain}</div>`;
+                kc.className = "mt-3 p-3.5 rounded-xl bg-rose-500/15 border border-rose-400/45 text-xs sm:text-sm leading-relaxed";
+            }
+            kc.classList.remove("hidden");
+        }
+
+        function handleSelectAnswer(chosenIdx) {
+            if (!currentItem || currentItem.completed) return;
+            currentItem.completed = true;
+            currentItem.chosenOption = chosenIdx;
+            currentItem.isCorrect = chosenIdx === currentItem.ans;
+
+            document.getElementById("questionAttemptTag").textContent = currentItem.isCorrect
+                ? "✅ Đã ghi nhận: Đúng (+10đ)"
+                : "❌ Đã ghi nhận: Chưa đúng (0đ)";
+
+            applyAnsweredStyles(chosenIdx);
+        }
+
+        function closeVideoModal() {
+            const modal = document.getElementById("videoModal");
+            modal.classList.add("hidden");
+            modal.classList.remove("flex");
+            document.getElementById("videoContainer").innerHTML = "";
+            document.body.classList.remove("overflow-hidden");
+            renderGallery();
+        }
+
+        /* =====================================================================
+           6. NỘP BÀI & ĐỒNG BỘ TỰ ĐỘNG VỀ GOOGLE SHEET CỦA CÔ QUỲNH
+           ===================================================================== */
+        function finishAll() {
+            let score = 0;
+            let correctCount = 0;
+            const wrongList = [];
+            const detailParts = [];
+
+            galleryData.forEach(item => {
+                const shortLabel = item.title.split(":")[0];
+                if (item.isCorrect) {
+                    score += 10;
+                    correctCount++;
+                    detailParts.push(`${shortLabel}: Đúng`);
+                } else {
+                    wrongList.push(shortLabel);
+                    detailParts.push(`${shortLabel}: Sai`);
+                }
+            });
+
+            const maxScore = galleryData.length * 10;
+            const grade10 = ((score / maxScore) * 10).toFixed(1);
+
+            document.getElementById("mainGalleryScreen").classList.add("hidden");
+            document.getElementById("resultScreen").classList.remove("hidden");
+
+            document.getElementById("resultStudentLine").innerHTML = `Học sinh: <strong class="text-white">${escapeHtml(studentName)}</strong> • Lớp: <strong class="text-yellow-300">${escapeHtml(className)}</strong>${studentCode ? ` • STT/Mã: <strong class="text-rose-200">${escapeHtml(studentCode)}</strong>` : ""}`;
+            document.getElementById("resultCorrectCount").textContent = `${correctCount}/${galleryData.length}`;
+            document.getElementById("resultRawScore").textContent = `${score}/${maxScore}`;
+            document.getElementById("resultGrade10").textContent = `${grade10} đ`;
+
+            // Hiển thị chi tiết từng bức tranh
+            document.getElementById("resultDetailsList").innerHTML = galleryData.map(item => `
+                <div class="p-3 rounded-xl bg-slate-950/75 border ${item.isCorrect ? "border-emerald-400/30" : "border-rose-400/30"} flex items-center justify-between gap-2 text-xs sm:text-sm">
+                    <span class="text-slate-200 font-medium">${escapeHtml(item.title)}</span>
+                    <span class="font-bold shrink-0 ${item.isCorrect ? "text-emerald-400" : "text-rose-400"}">
+                        ${item.isCorrect ? "✅ Đúng (+10đ)" : "❌ Sai (0đ)"}
+                    </span>
+                </div>
+            `).join("");
+
+            const sheetViewLink = document.getElementById("openTeacherSheetLink");
+            const validViewUrl = sanitizeHttpUrl(sheetConfig.sheetViewUrl);
+            if (validViewUrl) {
+                sheetViewLink.href = validViewUrl;
+                sheetViewLink.classList.remove("hidden");
+                sheetViewLink.classList.add("inline-flex");
+            } else {
+                sheetViewLink.classList.add("hidden");
+                sheetViewLink.classList.remove("inline-flex");
+            }
+
+            lastSyncPayload = {
+                timestamp: new Date().toLocaleString("vi-VN"),
+                studentName: studentName,
+                className: className,
+                studentCode: studentCode,
+                lessonName: "Bài 7: Tự học ở nhà (Trình bày dữ liệu biểu đồ)",
+                score: score,
+                grade10: grade10,
+                correctCount: `${correctCount}/${galleryData.length}`,
+                wrongDetails: wrongList.length > 0 ? wrongList.join(", ") : "Không có",
+                detailSummary: detailParts.join(" | ")
+            };
+
+            sendDataToSheet(lastSyncPayload);
+        }
+
+        async function sendDataToSheet(payload) {
+            const syncBox = document.getElementById("statusSync");
+            const retryBtn = document.getElementById("retrySendSheetBtn");
+            const validScriptUrl = sanitizeHttpUrl(sheetConfig.scriptUrl);
+
+            if (!validScriptUrl) {
+                syncBox.className = "mt-5 p-4 rounded-2xl bg-amber-500/15 border border-amber-400/40 text-xs sm:text-sm text-amber-100 leading-relaxed";
+                syncBox.innerHTML = "⚠️ <b>Chưa gắn URL Google Apps Script của Cô Quỳnh:</b> Em hãy bấm <b>\"📥 Tải file CSV dự phòng\"</b> hoặc <b>\"📋 Sao chép phiếu báo cáo\"</b> để gửi kết quả Bài 7 cho cô nhé! (Cô Quỳnh có thể bấm <i>Cài đặt Google Sheet</i> ở góc trên để gắn link tự động).";
+                retryBtn.classList.add("hidden");
+                return;
+            }
+
+            syncBox.className = "mt-5 p-4 rounded-2xl bg-sky-500/15 border border-sky-400/40 text-xs sm:text-sm text-sky-200 leading-relaxed";
+            syncBox.innerHTML = "⏳ Đang tự động gửi kết quả về Google Trang tính của Cô Quỳnh...";
+            retryBtn.classList.remove("hidden");
+
+            try {
+                await fetch(validScriptUrl, {
+                    method: "POST",
+                    mode: "no-cors",
+                    headers: { "Content-Type": "text/plain;charset=utf-8" },
+                    body: JSON.stringify(payload)
+                });
+                syncBox.className = "mt-5 p-4 rounded-2xl bg-emerald-500/15 border border-emerald-400/45 text-xs sm:text-sm text-emerald-200 leading-relaxed";
+                syncBox.innerHTML = "✅ <b>ĐÃ ĐỒNG BỘ THÀNH CÔNG:</b> Báo cáo tự học Bài 7 của em đã gửi tự động về Google Trang tính của Cô Quỳnh!";
+            } catch (err) {
+                syncBox.className = "mt-5 p-4 rounded-2xl bg-rose-500/15 border border-rose-400/45 text-xs sm:text-sm text-rose-200 leading-relaxed";
+                syncBox.innerHTML = "❌ <b>Lỗi kết nối mạng:</b> Chưa gửi được trực tiếp lên Google Sheet. Em hãy bấm <b>\"Gửi lại về Google Sheet\"</b> hoặc tải file <b>CSV dự phòng</b>!";
+            }
+        }
+
+        function csvSafeCell(value) {
+            let str = String(value === null || value === undefined ? "" : value);
+            if (/^[=+\-@\t\r]/.test(str)) {
+                str = "'" + str;
+            }
+            return `"${str.replace(/"/g, '""')}"`;
+        }
+
+        function downloadResultCsv() {
+            if (!lastSyncPayload) return;
+            const headers = [
+                "Thời gian nộp",
+                "Họ và tên",
+                "Lớp",
+                "STT / Mã HS",
+                "Bài học",
+                "Điểm số (thang 30)",
+                "Điểm quy đổi (thang 10)",
+                "Số bài đúng",
+                "Các tranh làm sai",
+                "Chi tiết từng tranh"
+            ];
+            const row = [
+                lastSyncPayload.timestamp,
+                lastSyncPayload.studentName,
+                lastSyncPayload.className,
+                lastSyncPayload.studentCode,
+                lastSyncPayload.lessonName,
+                lastSyncPayload.score,
+                lastSyncPayload.grade10,
+                lastSyncPayload.correctCount,
+                lastSyncPayload.wrongDetails,
+                lastSyncPayload.detailSummary
+            ];
+            const csv = "\uFEFF" + headers.map(csvSafeCell).join(",") + "\r\n" + row.map(csvSafeCell).join(",");
+            try {
+                const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement("a");
+                const safeClass = lastSyncPayload.className.replace(/[^a-zA-Z0-9_-]/g, "_") || "Lop8";
+                const safeName = lastSyncPayload.studentName.replace(/\s+/g, "_").replace(/[^\p{L}\p{N}_-]/gu, "") || "HocSinh";
+                a.href = url;
+                a.download = `KetQua_Bai7_Tin8_${safeClass}_${safeName}.csv`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                setTimeout(() => URL.revokeObjectURL(url), 1000);
+                showToast("Đã tải file CSV kết quả Bài 7!", "📥");
+            } catch (err) {
+                showToast("Không thể tải file CSV trên trình duyệt này.", "⚠️");
+            }
+        }
+
+        /* =====================================================================
+           7. MODAL CÀI ĐẶT GOOGLE SHEET & XUẤT FILE HTML CHO CÔ QUỲNH
+           ===================================================================== */
+        function openTeacherSettingsModal() {
+            const validScript = sanitizeHttpUrl(sheetConfig.scriptUrl);
+            document.getElementById("scriptUrlInput").value = validScript || "";
+            document.getElementById("sheetViewUrlInput").value = sanitizeHttpUrl(sheetConfig.sheetViewUrl) || "";
+            document.getElementById("scriptTemplatePreview").textContent = APPS_SCRIPT_CODE;
+
+            const modal = document.getElementById("teacherSettingsModal");
+            modal.classList.remove("hidden");
+            modal.classList.add("flex");
+            document.body.classList.add("overflow-hidden");
+        }
+
+        function closeTeacherSettingsModal() {
+            const modal = document.getElementById("teacherSettingsModal");
+            modal.classList.add("hidden");
+            modal.classList.remove("flex");
+            document.body.classList.remove("overflow-hidden");
+        }
+
+        function saveTeacherSheetConfig() {
+            const scriptVal = sanitizeHttpUrl(document.getElementById("scriptUrlInput").value);
+            const viewVal = sanitizeHttpUrl(document.getElementById("sheetViewUrlInput").value);
+            sheetConfig.scriptUrl = scriptVal;
+            sheetConfig.sheetViewUrl = viewVal;
+            safeSaveJson(STORAGE_SHEET_KEY, sheetConfig);
+            updateHeaderSheetStatus();
+            closeTeacherSettingsModal();
+            showToast(scriptVal ? "Đã lưu kết nối Google Sheet cho Bài 7!" : "Đã lưu cài đặt!", "✅");
+        }
+
+        async function testSendToGoogleSheet() {
+            const scriptVal = sanitizeHttpUrl(document.getElementById("scriptUrlInput").value);
+            if (!scriptVal || !scriptVal.includes("script.google.com")) {
+                showToast("Vui lòng dán URL Google Apps Script Web App hợp lệ (/exec) trước!", "⚠️");
+                return;
+            }
+            const btn = document.getElementById("testSendSheetBtn");
+            const oldLabel = btn.textContent;
+            btn.disabled = true;
+            btn.textContent = "⏳ Đang gửi thử...";
+            try {
+                await fetch(scriptVal, {
+                    method: "POST",
+                    mode: "no-cors",
+                    headers: { "Content-Type": "text/plain;charset=utf-8" },
+                    body: JSON.stringify({
+                        timestamp: new Date().toLocaleString("vi-VN"),
+                        studentName: "BÀI KIỂM TRA KẾT NỐI BÀI 7 (CÔ QUỲNH)",
+                        className: "TEST",
+                        studentCode: "00",
+                        lessonName: "Bài 7: Tự học ở nhà (Trình bày dữ liệu biểu đồ)",
+                        score: 30,
+                        grade10: "10.0",
+                        correctCount: "3/3",
+                        wrongDetails: "Không có",
+                        detailSummary: "Tranh 1: Đúng | Tranh 2: Đúng | Tranh 3: Đúng"
+                    })
+                });
+                showToast("Đã gửi 1 dòng thử nghiệm Bài 7! Cô hãy mở Google Sheet để kiểm tra nhé.", "✅");
+            } catch (err) {
+                showToast("Gửi thử thất bại. Kiểm tra lại mạng hoặc quyền truy cập 'Bất kỳ ai'.", "❌");
+            } finally {
+                btn.disabled = false;
+                btn.textContent = oldLabel;
+            }
+        }
+
+        function exportPreconfiguredHtmlForStudents() {
+            const scriptVal = sanitizeHttpUrl(document.getElementById("scriptUrlInput").value);
+            const viewVal = sanitizeHttpUrl(document.getElementById("sheetViewUrlInput").value);
+            if (!scriptVal) {
+                showToast("Vui lòng dán URL Google Apps Script (/exec) vào ô số 1 trước khi tải file!", "⚠️");
+                return;
+            }
+            try {
+                const replacement = `// __START_SHEET_CONFIG__\n        const DEFAULT_SHEET_CONFIG = ${JSON.stringify({
+                    scriptUrl: scriptVal,
+                    sheetViewUrl: viewVal
+                }, null, 12).replace(/\}$/, "        }")};\n        // __END_SHEET_CONFIG__`;
+
+                let htmlText = "<!DOCTYPE html>\n" + document.documentElement.outerHTML;
+                htmlText = htmlText.replace(
+                    /\/\/ __START_SHEET_CONFIG__[\s\S]*?\/\/ __END_SHEET_CONFIG__/,
+                    replacement
+                );
+                htmlText = htmlText.replace(/(id="teacherSettingsModal" class="fixed inset-0 z-50 )flex/, "$1hidden");
+                htmlText = htmlText.replace(/(id="videoModal" class="fixed inset-0 z-50 )flex/, "$1hidden");
+
+                const blob = new Blob([htmlText], { type: "text/html;charset=utf-8;" });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement("a");
+                a.href = url;
+                a.download = "Bai7_ChinhPhuc_BieuDoExcel_CoQuynh.html";
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                setTimeout(() => URL.revokeObjectURL(url), 1000);
+                showToast("Đã tải file HTML Bài 7 gắn sẵn Google Sheet! Cô gửi file này cho học sinh nhé.", "📥");
+            } catch (err) {
+                showToast("Không thể xuất file HTML trên trình duyệt này.", "⚠️");
+            }
+        }
+
+        /* =====================================================================
+           8. GẮN SỰ KIỆN & KHỞI TẠO ỨNG DỤNG
+           ===================================================================== */
+        function bindAllEvents() {
+            document.getElementById("studentSetupForm").addEventListener("submit", handleStartLearning);
+
+            document.getElementById("editStudentInfoBtn").addEventListener("click", () => {
+                document.getElementById("mainGalleryScreen").classList.add("hidden");
+                document.getElementById("setupScreen").classList.remove("hidden");
+            });
+
+            document.getElementById("finishBtn").addEventListener("click", finishAll);
+
+            document.getElementById("closeVideoModalBtn").addEventListener("click", closeVideoModal);
+            document.getElementById("doneViewingExhibitBtn").addEventListener("click", closeVideoModal);
+            document.getElementById("videoModal").addEventListener("click", (e) => {
+                if (e.target.id === "videoModal") closeVideoModal();
+            });
+
+            // Kết quả & đồng bộ lại / tải CSV / sao chép
+            document.getElementById("retrySendSheetBtn").addEventListener("click", () => {
+                if (lastSyncPayload) sendDataToSheet(lastSyncPayload);
+            });
+            document.getElementById("downloadCsvBtn").addEventListener("click", downloadResultCsv);
+            document.getElementById("copyReportBtn").addEventListener("click", () => {
+                if (!lastSyncPayload) return;
+                const summaryText = `BÁO CÁO TỰ HỌC BÀI 7 (TRÌNH BÀY DỮ LIỆU BIỂU ĐỒ) - TIN HỌC 8 (KNTT)\nHọ tên: ${lastSyncPayload.studentName}\nLớp: ${lastSyncPayload.className}${lastSyncPayload.studentCode ? " | STT/Mã: " + lastSyncPayload.studentCode : ""}\nĐiểm: ${lastSyncPayload.score}/30 (Quy đổi: ${lastSyncPayload.grade10} điểm)\nSố bài đúng: ${lastSyncPayload.correctCount}\nChi tiết: ${lastSyncPayload.detailSummary}\nThời gian: ${lastSyncPayload.timestamp}`;
+                copyTextSafe(summaryText, "Đã sao chép phiếu báo cáo kết quả Bài 7!");
+            });
+            document.getElementById("restartBtn").addEventListener("click", () => {
+                galleryData.forEach(item => {
+                    item.completed = false;
+                    item.isCorrect = false;
+                    item.chosenOption = null;
+                    item.selectedVideoIdx = 0;
+                });
+                lastSyncPayload = null;
+                document.getElementById("resultScreen").classList.add("hidden");
+                document.getElementById("setupScreen").classList.remove("hidden");
+            });
+
+            // Cài đặt Google Sheet cho Cô Quỳnh
+            document.getElementById("openTeacherSettingsBtn").addEventListener("click", openTeacherSettingsModal);
+            document.getElementById("closeSettingsModalBtn").addEventListener("click", closeTeacherSettingsModal);
+            document.getElementById("cancelSettingsModalBtn").addEventListener("click", closeTeacherSettingsModal);
+            document.getElementById("teacherSettingsModal").addEventListener("click", (e) => {
+                if (e.target.id === "teacherSettingsModal") closeTeacherSettingsModal();
+            });
+            document.getElementById("copyScriptTemplateBtn").addEventListener("click", () => {
+                copyTextSafe(APPS_SCRIPT_CODE, "Đã sao chép mã Google Apps Script!");
+            });
+            document.getElementById("toggleScriptCodeBtn").addEventListener("click", () => {
+                document.getElementById("scriptTemplatePreview").classList.toggle("hidden");
+            });
+            document.getElementById("testSendSheetBtn").addEventListener("click", testSendToGoogleSheet);
+            document.getElementById("exportPreconfiguredHtmlBtn").addEventListener("click", exportPreconfiguredHtmlForStudents);
+            document.getElementById("saveSheetConfigBtn").addEventListener("click", saveTeacherSheetConfig);
+            document.getElementById("clearSheetConfigBtn").addEventListener("click", () => {
+                sheetConfig = { scriptUrl: "", sheetViewUrl: "" };
+                safeSaveJson(STORAGE_SHEET_KEY, sheetConfig);
+                document.getElementById("scriptUrlInput").value = "";
+                document.getElementById("sheetViewUrlInput").value = "";
+                updateHeaderSheetStatus();
+                showToast("Đã xóa cấu hình URL Google Sheet.", "🔄");
+            });
+
+            // Phím Escape đóng cửa sổ
+            document.addEventListener("keydown", (e) => {
+                if (e.key === "Escape") {
+                    if (!document.getElementById("videoModal").classList.contains("hidden")) closeVideoModal();
+                    if (!document.getElementById("teacherSettingsModal").classList.contains("hidden")) closeTeacherSettingsModal();
+                }
+            });
+        }
+
+        function bootApp() {
+            try {
+                initConfigs();
+                bindAllEvents();
+            } catch (err) {
+                console.error("Lỗi khởi tạo ứng dụng Bài 7:", err);
+            }
+        }
+
+        if (document.readyState === "loading") {
+            document.addEventListener("DOMContentLoaded", bootApp);
+        } else {
+            bootApp();
+        }
+    </script>
+</body>
+</html>
